@@ -1,0 +1,41 @@
+package com.maurya.opendrive.service;
+
+import com.maurya.opendrive.model.UserCredits;
+import com.maurya.opendrive.repository.UserCreditsRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class UserCreditsService {
+
+    public static final int DEFAULT_CREDITS = 10;
+
+    private final UserCreditsRepository userCreditsRepository;
+
+    public UserCredits createDefaultCredits(String userId) {
+        UserCredits userCredits = UserCredits.builder()
+                .userId(userId)
+                .credits(DEFAULT_CREDITS)
+                .plan("BASIC")
+                .build();
+        return userCreditsRepository.save(userCredits);
+    }
+
+    public UserCredits getUserCredits(String userId) {
+        return userCreditsRepository.findByUserId(userId)
+                .orElseGet(() -> createDefaultCredits(userId));
+    }
+
+    public boolean hasEnoughCredit(String userId, int reqCredits) {
+        UserCredits credits = getUserCredits(userId);
+        return credits.getCredits() >= reqCredits;
+    }
+
+    public int consumeCredits(String userId, int amount) {
+        UserCredits credits = getUserCredits(userId);
+        credits.setCredits(credits.getCredits() - amount);
+        userCreditsRepository.save(credits);
+        return credits.getCredits();
+    }
+}
