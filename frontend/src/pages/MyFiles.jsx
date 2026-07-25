@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   LayoutList,
   LayoutGrid,
@@ -26,6 +26,7 @@ import {
   X,
   ToggleLeft,
   ToggleRight,
+  HardDrive,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -125,7 +126,7 @@ const SortBtn = ({ label, field, current, dir, onSort }) => {
 const EmptyState = ({ filtered }) => (
   <div className="mf-empty">
     <div className="mf-empty-icon-wrap">
-      {filtered ? <Search size={32} /> : <FolderOpen size={32} />}
+      {filtered ? <Search size={30} /> : <FolderOpen size={30} />}
     </div>
     <h3 className="mf-empty-title">
       {filtered ? "No files match your search" : "No files yet"}
@@ -402,6 +403,9 @@ const MyFiles = () => {
     toast.info("Refreshing…", { autoClose: 1500 });
   };
 
+  const totalSize = useMemo(() => files.reduce((acc, f) => acc + (Number(f.size) || 0), 0), [files]);
+  const imageCount = useMemo(() => files.filter(f => getFileCategory(f.type || "", f.name || "") === "image").length, [files]);
+
   return (
     <DashboardLayout>
       <div className="mf-page">
@@ -432,6 +436,39 @@ const MyFiles = () => {
             </Link>
           </div>
         </div>
+
+        {/* Stats bar */}
+        {!loading && files.length > 0 && (
+          <div className="mf-stats-bar">
+            <div className="mf-stat-card">
+              <div className="mf-stat-icon" style={{ background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.2)" }}>
+                <FolderOpen size={22} color="#818cf8" />
+              </div>
+              <div className="mf-stat-text">
+                <span className="mf-stat-value">{files.length}</span>
+                <span className="mf-stat-label">Total Files</span>
+              </div>
+            </div>
+            <div className="mf-stat-card">
+              <div className="mf-stat-icon" style={{ background: "rgba(168,85,247,0.12)", border: "1px solid rgba(168,85,247,0.2)" }}>
+                <Image size={22} color="#c084fc" />
+              </div>
+              <div className="mf-stat-text">
+                <span className="mf-stat-value">{imageCount}</span>
+                <span className="mf-stat-label">Images</span>
+              </div>
+            </div>
+            <div className="mf-stat-card">
+              <div className="mf-stat-icon" style={{ background: "rgba(59,130,246,0.12)", border: "1px solid rgba(59,130,246,0.2)" }}>
+                <HardDrive size={22} color="#60a5fa" />
+              </div>
+              <div className="mf-stat-text">
+                <span className="mf-stat-value">{formatBytes(totalSize)}</span>
+                <span className="mf-stat-label">Storage Used</span>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="mf-search-bar">
           <Search size={14} className="mf-search-ico" />

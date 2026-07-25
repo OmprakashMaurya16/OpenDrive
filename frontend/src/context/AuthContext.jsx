@@ -21,6 +21,26 @@ export const AuthProvider = ({ children }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
+  const [credits, setCredits] = useState(0);
+  const [plan, setPlan] = useState(null);
+
+  const fetchCredits = async (overrideToken) => {
+    const t = overrideToken ?? localStorage.getItem("token");
+    if (!t) return;
+    try {
+      const res = await fetch(`${API_URL}/user/credits`, {
+        headers: { Authorization: `Bearer ${t}` },
+      });
+      if (!res.ok) return;
+      const data = await safeJson(res);
+      if (data) {
+        setCredits(data.credits ?? data.credit ?? 0);
+        setPlan(data.plan ?? data.planName ?? null);
+      }
+    } catch {
+      // silently ignore network errors for credits refresh
+    }
+  };
 
   useEffect(() => {
     const storedToken = localStorage.getItem("token");
@@ -29,6 +49,7 @@ export const AuthProvider = ({ children }) => {
       setToken(storedToken);
       setUser(JSON.parse(storedUser));
       setIsSignedIn(true);
+      fetchCredits(storedToken);
     }
     setIsLoaded(true);
   }, []);
@@ -51,6 +72,7 @@ export const AuthProvider = ({ children }) => {
     setToken(data.token);
     setUser(data.user);
     setIsSignedIn(true);
+    await fetchCredits(data.token);
   };
 
   const register = async (name, email, password) => {
@@ -71,6 +93,7 @@ export const AuthProvider = ({ children }) => {
     setToken(data.token);
     setUser(data.user);
     setIsSignedIn(true);
+    await fetchCredits(data.token);
   };
 
   const updateProfile = async (updates) => {
@@ -102,6 +125,8 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("user");
     setToken(null);
     setUser(null);
+    setCredits(0);
+    setPlan(null);
     setIsSignedIn(false);
   };
 
@@ -110,10 +135,13 @@ export const AuthProvider = ({ children }) => {
     isLoaded,
     user,
     token,
+    credits,
+    plan,
     login,
     register,
     logout,
     updateProfile,
+    fetchCredits,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
