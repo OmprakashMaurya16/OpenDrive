@@ -1,8 +1,10 @@
 package com.maurya.opendrive.service;
 
+import com.maurya.opendrive.model.User;
 import com.maurya.opendrive.model.UserCredits;
 import com.maurya.opendrive.repository.UserCreditsRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -37,5 +39,12 @@ public class UserCreditsService {
         credits.setCredits(credits.getCredits() - amount);
         userCreditsRepository.save(credits);
         return credits.getCredits();
+    }
+
+    public UserCredits addCredits(String userId, Integer creditsToAdd,String plan ){
+        UserCredits userCredits = userCreditsRepository.findByUserId(userId).orElseGet(() -> createDefaultCredits(userId));
+        userCredits.setCredits(userCredits.getCredits() + creditsToAdd);
+        userCredits.setPlan(plan);
+        return userCreditsRepository.save(userCredits);
     }
 }

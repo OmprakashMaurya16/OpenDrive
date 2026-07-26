@@ -41,6 +41,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(responseDto);
     }
 
+    @ExceptionHandler(RazorpayException.class)
+    public ResponseEntity<ExceptionResponseDto> handleRazorpayException(RazorpayException ex, HttpServletRequest request){
+        ExceptionResponseDto responseDto = ExceptionResponseDto.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.BAD_REQUEST.value())
+                .error(HttpStatus.BAD_REQUEST.getReasonPhrase())
+                .message("Unable to create payment order")
+                .path(request.getRequestURI())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(responseDto);
+    }
+
     @ExceptionHandler(DuplicateKeyException.class)
     public ResponseEntity<ExceptionResponseDto> handleDuplicateKeyException(
             DuplicateKeyException ex, HttpServletRequest request) {

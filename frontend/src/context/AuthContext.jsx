@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
 
 const AuthContext = createContext();
 
@@ -16,6 +16,22 @@ const safeJson = async (res) => {
   }
 };
 
+const getTokenExpiry = (jwt) => {
+  if (!jwt) return null;
+  try {
+    const payload = JSON.parse(atob(jwt.split(".")[1]));
+    return payload.exp ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+};
+
+const isTokenExpired = (jwt) => {
+  const exp = getTokenExpiry(jwt);
+  if (!exp) return false;
+  return Date.now() >= exp;
+};
+
 export const AuthProvider = ({ children }) => {
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -24,13 +40,57 @@ export const AuthProvider = ({ children }) => {
   const [credits, setCredits] = useState(0);
   const [plan, setPlan] = useState(null);
 
+  const logout = useCallback(() => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setToken(null);
+    setUser(null);
+    setCredits(0);
+    setPlan(null);
+    setIsSignedIn(false);
+    window.location.href = "/";
+  }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    const exp = getTokenExpiry(token);
+    if (!exp) return;
+    const ms = exp - Date.now();
+    if (ms <= 0) {
+      logout();
+      return;
+    }
+    const timer = setTimeout(() => {
+      logout();
+    }, ms);
+    return () => clearTimeout(timer);
+  }, [token, logout]);
+
+  useEffect(() => {
+    const handleApiResponse = (e) => {
+      if (e.detail?.status === 401 || e.detail?.status === 403) {
+        logout();
+      }
+    };
+    window.addEventListener("auth:expired", handleApiResponse);
+    return () => window.removeEventListener("auth:expired", handleApiResponse);
+  }, [logout]);
+
   const fetchCredits = async (overrideToken) => {
     const t = overrideToken ?? localStorage.getItem("token");
     if (!t) return;
+    if (isTokenExpired(t)) {
+      logout();
+      return;
+    }
     try {
       const res = await fetch(`${API_URL}/user/credits`, {
         headers: { Authorization: `Bearer ${t}` },
       });
+      if (res.status === 401 || res.status === 403) {
+        logout();
+        return;
+      }
       if (!res.ok) return;
       const data = await safeJson(res);
       if (data) {
@@ -46,6 +106,12 @@ export const AuthProvider = ({ children }) => {
     const storedToken = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
     if (storedToken && storedUser) {
+      if (isTokenExpired(storedToken)) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        setIsLoaded(true);
+        return;
+      }
       setToken(storedToken);
       setUser(JSON.parse(storedUser));
       setIsSignedIn(true);
@@ -98,6 +164,10 @@ export const AuthProvider = ({ children }) => {
 
   const updateProfile = async (updates) => {
     const storedToken = localStorage.getItem("token");
+    if (isTokenExpired(storedToken)) {
+      logout();
+      throw new Error("Session expired");
+    }
     const res = await fetch(`${API_URL}/users/me`, {
       method: "PUT",
       headers: {
@@ -106,6 +176,11 @@ export const AuthProvider = ({ children }) => {
       },
       body: JSON.stringify(updates),
     });
+
+    if (res.status === 401 || res.status === 403) {
+      logout();
+      throw new Error("Session expired");
+    }
 
     const data = await safeJson(res);
 
@@ -118,16 +193,6 @@ export const AuthProvider = ({ children }) => {
     setToken(data.token);
     setUser(data.user);
     return data.user;
-  };
-
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setToken(null);
-    setUser(null);
-    setCredits(0);
-    setPlan(null);
-    setIsSignedIn(false);
   };
 
   const value = {

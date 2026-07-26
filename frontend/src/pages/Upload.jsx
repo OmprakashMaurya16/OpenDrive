@@ -25,7 +25,7 @@ const getFileIcon = (type) => {
 };
 
 const Upload = () => {
-  const { token } = useAuth();
+  const { token, fetchCredits } = useAuth();
   const [files, setFiles] = useState([]);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef(null);
@@ -126,6 +126,9 @@ const Upload = () => {
     const pending = files.filter((f) => f.status === "idle" || f.status === "error");
     for (const f of pending) {
       await uploadFile(f);
+    }
+    if (fetchCredits) {
+      await fetchCredits();
     }
   };
 
