@@ -125,7 +125,7 @@ export default function Subscription() {
 
       const options = {
         key: RAZORPAY_KEY,
-        amount: order.amount,
+        amount: plan.amount,
         currency: "INR",
         name: "OpenDrive",
         description: `${plan.name} — ${plan.credits} Credits`,

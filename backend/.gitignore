@@ -38,4 +38,3 @@ application-prod.properties
 application-prod.yml
 
 .env
-.env.*

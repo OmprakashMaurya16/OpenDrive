@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
 @RestController
-@CrossOrigin
 @RequestMapping("/api/payments")
 public class PaymentController {
 
