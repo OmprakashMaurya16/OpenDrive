@@ -32,6 +32,7 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import DashboardLayout from "../layout/DashboardLayout";
 import { useAuth } from "../context/AuthContext";
+import FilePreviewModal from "../components/FilePreviewModal";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -185,12 +186,19 @@ const DeleteModal = ({ file, onConfirm, onCancel, loading }) => {
   );
 };
 
-const FileRow = ({ file, idx, onDownload, onDelete, onTogglePublic, toggling }) => {
+const FileRow = ({ file, idx, onDownload, onDelete, onTogglePublic, toggling, onPreview }) => {
   const isPublic = file.isPublic === true || file.public === true;
-  const shareUrl = isPublic ? file.fileLocation : null;
+  const shareUrl = isPublic ? `${window.location.origin}/f/${file.id}` : null;
 
   return (
-    <li className="mf-row animate-fade-in-up" style={{ animationDelay: `${idx * 40}ms` }}>
+    <li 
+      className="mf-row animate-fade-in-up hover:cursor-pointer" 
+      style={{ animationDelay: `${idx * 40}ms` }}
+      onClick={(e) => {
+        if (e.target.closest('button') || e.target.closest('.mf-copy-btn')) return;
+        if (file.fileLocation) onPreview(file);
+      }}
+    >
       <div className="mf-row-cell mf-cell-name">
         <FileIconBox type={file.type || ""} name={file.name || ""} size={16} boxSize={36} />
         <div className="mf-name-stack">
@@ -243,14 +251,21 @@ const FileRow = ({ file, idx, onDownload, onDelete, onTogglePublic, toggling }) 
   );
 };
 
-const FileCard = ({ file, idx, onDownload, onDelete, onTogglePublic, toggling }) => {
+const FileCard = ({ file, idx, onDownload, onDelete, onTogglePublic, toggling, onPreview }) => {
   const isPublic = file.isPublic === true || file.public === true;
-  const shareUrl = isPublic ? file.fileLocation : null;
+  const shareUrl = isPublic ? `${window.location.origin}/f/${file.id}` : null;
   const cat = getFileCategory(file.type || "", file.name || "");
   const { color, bg } = FILE_META[cat];
 
   return (
-    <div className="mf-card animate-fade-in-up" style={{ animationDelay: `${idx * 50}ms` }}>
+    <div 
+      className="mf-card animate-fade-in-up hover:cursor-pointer" 
+      style={{ animationDelay: `${idx * 50}ms` }}
+      onClick={(e) => {
+        if (e.target.closest('button') || e.target.closest('.mf-copy-btn')) return;
+        if (file.fileLocation) onPreview(file);
+      }}
+    >
       <div className="mf-card-top" style={{ background: bg }}>
         <FileIconBox type={file.type || ""} name={file.name || ""} size={28} boxSize={56} />
         <div className="mf-card-top-row">
@@ -301,13 +316,14 @@ const MyFiles = () => {
   const { token } = useAuth();
   const [files,         setFiles        ] = useState([]);
   const [loading,       setLoading      ] = useState(true);
-  const [view,          setView         ] = useState("list");
+  const [view,          setView         ] = useState(window.innerWidth < 768 ? "list" : "grid");
   const [search,        setSearch       ] = useState("");
   const [sortField,     setSortField    ] = useState("uploadedAt");
   const [sortDir,       setSortDir      ] = useState("desc");
   const [deleteTarget,  setDeleteTarget ] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [togglingId,    setTogglingId   ] = useState(null);
+  const [previewFile,   setPreviewFile  ] = useState(null);
 
   const fetchFiles = useCallback(async () => {
     setLoading(true);
@@ -514,6 +530,7 @@ const MyFiles = () => {
                     onDelete={() => setDeleteTarget(f)}
                     onTogglePublic={() => handleTogglePublic(f)}
                     toggling={togglingId === f.id}
+                    onPreview={() => setPreviewFile(f)}
                   />
                 ))}
               </ul>
@@ -529,6 +546,7 @@ const MyFiles = () => {
                   onDelete={() => setDeleteTarget(f)}
                   onTogglePublic={() => handleTogglePublic(f)}
                   toggling={togglingId === f.id}
+                  onPreview={() => setPreviewFile(f)}
                 />
               ))}
             </div>
@@ -536,14 +554,21 @@ const MyFiles = () => {
         )}
       </div>
 
-      {deleteTarget && (
-        <DeleteModal
-          file={deleteTarget}
-          onConfirm={handleDelete}
-          onCancel={() => !deleteLoading && setDeleteTarget(null)}
-          loading={deleteLoading}
-        />
-      )}
+        {deleteTarget && (
+          <DeleteModal
+            file={deleteTarget}
+            loading={deleteLoading}
+            onConfirm={handleDelete}
+            onCancel={() => setDeleteTarget(null)}
+          />
+        )}
+        
+        {previewFile && (
+          <FilePreviewModal 
+            file={previewFile} 
+            onClose={() => setPreviewFile(null)} 
+          />
+        )}
     </DashboardLayout>
   );
 };

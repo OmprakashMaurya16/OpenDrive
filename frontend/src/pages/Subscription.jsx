@@ -250,12 +250,7 @@ export default function Subscription() {
           </p>
         </div>
 
-        <div style={{
-          display:"grid",
-          gridTemplateColumns:"repeat(3, 1fr)",
-          gap:"1.25rem",
-          alignItems:"center",
-        }}>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-center">
           {PLANS.map((plan) => {
             const Icon = plan.icon;
             const isCurrent = currentPlan?.toLowerCase() === plan.id;

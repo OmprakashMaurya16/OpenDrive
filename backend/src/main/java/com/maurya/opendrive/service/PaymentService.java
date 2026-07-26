@@ -16,6 +16,7 @@ import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -134,5 +135,11 @@ public class PaymentService {
                     return paymentTransactionRepository.save(transaction);
                 })
                 .orElse(null);
+    }
+
+    public List<PaymentTransaction> getAllTransaction() {
+        User currUser = userService.getCurrentUser();
+        String userId = currUser.getId();
+        return paymentTransactionRepository.findByUserIdAndStatusOrderByTransactionDateDesc(userId, "SUCCESS");
     }
 }

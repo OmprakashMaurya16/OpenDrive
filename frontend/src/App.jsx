@@ -9,6 +9,7 @@ import Transactions from "./pages/Transactions";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
 import SignUp from "./pages/SignUp";
+import PublicFileView from "./pages/PublicFileView";
 
 const App = () => {
   useEffect(() => {
@@ -73,6 +74,7 @@ const App = () => {
           </ProtectedRoute>
         }
       />
+      <Route path="/f/:id" element={<PublicFileView />} />
     </Routes>
   );
 };
