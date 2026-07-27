@@ -113,4 +113,4 @@ OpenDrive successfully delivers a high-performance, user-friendly cloud storage 
 ## Author & Contact
 
 **Author:** Omprakash Maurya  
-**Contact :** omprakash.maurya1604@gmail.com / https://www.linkedin.com/in/omprakashmaurya16/
+**Contact :** omprakash.maurya1604@gmail.com
