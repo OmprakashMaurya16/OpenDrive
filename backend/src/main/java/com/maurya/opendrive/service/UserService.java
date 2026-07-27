@@ -56,14 +56,20 @@ public class UserService {
         return userMapper.mapToLoginDto(user, token);
     }
 
-    public AuthResponseDto updateUser(String authenticatedUserId,UpdateUserRequestDto request) {
+    public AuthResponseDto updateUser(String authenticatedUserId, UpdateUserRequestDto request) {
         User user = userRepository.findById(authenticatedUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
+        if (StringUtils.hasText(request.getEmail())) {
             user.setEmail(EmailNormalizer.normalize(request.getEmail()));
+        }
+        if (StringUtils.hasText(request.getPassword())) {
             user.setPassword(passwordEncoder.encode(request.getPassword()));
+        }
+        if (StringUtils.hasText(request.getName())) {
             user.setName(request.getName().trim());
-            user.setUpdatedAt(LocalDateTime.now());
+        }
+        user.setUpdatedAt(LocalDateTime.now());
 
         User updatedUser = userRepository.save(user);
         return userMapper.mapToUpdateDto(updatedUser);
