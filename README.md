@@ -53,11 +53,11 @@ Here are the screenshots of the application:
 
 ### Landing Page
 
-![Landing Page](./images/Dashboard.png)
+![Landing Page](./images/Landing.png)
 
 ### Dashboard
 
-![Dashboard](./images/dashboard.png)
+![Dashboard](./images/Dashboard.png)
 
 ## How to Run this project?
 
